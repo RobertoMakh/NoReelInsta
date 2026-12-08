@@ -1,45 +1,25 @@
-name: Build NoReelInsta
+name: Build NoReelInsta Deb
 on:
   workflow_dispatch:
-    inputs:
-      ipa_url:
-        description: 'Direct URL to decrypted Instagram .ipa'
-        required: true
 
 jobs:
   build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Theos & Tools
+      - name: Setup Theos
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          brew install ldid xz pipx
+          brew install ldid xz
           gh repo clone theos/theos ~/theos -- --recursive
-          pipx install pyzule-rw
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-      - name: Download IPA
-        run: |
-          mkdir -p packages
-          URL="${{ github.event.inputs.ipa_url }}"
-          REDIRECT=$(curl -sI -H "hx-request: true" -H "referer: ${URL%/download}" "$URL" | grep -i '^hx-redirect:' | awk '{print $2}' | tr -d '\r')
-          if [ -n "$REDIRECT" ]; then
-            [[ "$REDIRECT" == /* ]] && REDIRECT="https://buzzheavier.com$REDIRECT"
-            curl -L -A "Mozilla/5.0" "$REDIRECT" -o packages/com.burbn.instagram.ipa
-          else
-            curl -L -A "Mozilla/5.0" "$URL" -o packages/com.burbn.instagram.ipa
-          fi
-          file packages/com.burbn.instagram.ipa
-      - name: Build Tweak & Inject IPA
+      - name: Build Deb
         env:
           THEOS: /Users/runner/theos
         run: |
           make package FINALPACKAGE=1
-          DEB=$(ls packages/*.deb | head -n 1)
-          cyan -i packages/com.burbn.instagram.ipa -o packages/NoReelInsta-sideloaded.ipa -f "$DEB" --overwrite
-      - name: Upload IPA
+      - name: Upload Deb
         uses: actions/upload-artifact@v4
         with:
-          name: NoReelInsta-sideloaded
-          path: packages/NoReelInsta-sideloaded.ipa
+          name: NoReelInsta-deb
+          path: packages/*.deb
