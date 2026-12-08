@@ -1,0 +1,33 @@
+name: Build NoReelInsta
+on:
+  workflow_dispatch:
+    inputs:
+      ipa_url:
+        description: 'Direct URL to decrypted Instagram .ipa'
+        required: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Theos & Tools
+        run: |
+          brew install ldid xz
+          git clone --recursive https://github.com ~/theos
+          pip3 install pyzule-rw ipapatch
+      - name: Download IPA
+        run: |
+          mkdir -p packages
+          curl -L -A "Mozilla/5.0" "${{ github.event.inputs.ipa_url }}" -o packages/com.burbn.instagram.ipa
+      - name: Build Sideloaded IPA
+        env:
+          THEOS: /Users/runner/theos
+        run: |
+          chmod +x build.sh
+          ./build.sh sideload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoReelInsta-sideloaded
+          path: packages/*sideloaded*.ipa
