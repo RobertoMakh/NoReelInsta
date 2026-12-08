@@ -15,9 +15,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          brew install ldid xz
+          brew install ldid xz pipx
           gh repo clone theos/theos ~/theos -- --recursive
-          pip3 install pyzule-rw ipapatch
+          pipx install pyzule-rw
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
       - name: Download IPA
         run: |
           mkdir -p packages
@@ -30,14 +31,15 @@ jobs:
             curl -L -A "Mozilla/5.0" "$URL" -o packages/com.burbn.instagram.ipa
           fi
           file packages/com.burbn.instagram.ipa
-      - name: Build Sideloaded IPA
+      - name: Build Tweak & Inject IPA
         env:
           THEOS: /Users/runner/theos
         run: |
-          chmod +x build.sh
-          ./build.sh sideload
+          make package FINALPACKAGE=1
+          DEB=$(ls packages/*.deb | head -n 1)
+          cyan -i packages/com.burbn.instagram.ipa -o packages/NoReelInsta-sideloaded.ipa -f "$DEB" --overwrite
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
           name: NoReelInsta-sideloaded
-          path: packages/*sideloaded*.ipa
+          path: packages/NoReelInsta-sideloaded.ipa
