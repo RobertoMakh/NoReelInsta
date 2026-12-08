@@ -14,12 +14,21 @@ jobs:
       - name: Setup Theos & Tools
         run: |
           brew install ldid xz
-          git clone --recursive https://github.com ~/theos
+          REPO="theos/theos.git"
+          git clone --recursive "https://github.com{REPO}" ~/theos
           pip3 install pyzule-rw ipapatch
       - name: Download IPA
         run: |
           mkdir -p packages
-          curl -L -A "Mozilla/5.0" "${{ github.event.inputs.ipa_url }}" -o packages/com.burbn.instagram.ipa
+          URL="${{ github.event.inputs.ipa_url }}"
+          REDIRECT=$(curl -sI -H "hx-request: true" -H "referer: ${URL%/download}" "$URL" | grep -i '^hx-redirect:' | awk '{print $2}' | tr -d '\r')
+          if [ -n "$REDIRECT" ]; then
+            [[ "$REDIRECT" == /* ]] && REDIRECT="https://buzzheavier.com$REDIRECT"
+            curl -L -A "Mozilla/5.0" "$REDIRECT" -o packages/com.burbn.instagram.ipa
+          else
+            curl -L -A "Mozilla/5.0" "$URL" -o packages/com.burbn.instagram.ipa
+          fi
+          file packages/com.burbn.instagram.ipa
       - name: Build Sideloaded IPA
         env:
           THEOS: /Users/runner/theos
