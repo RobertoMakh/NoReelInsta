@@ -12,10 +12,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Setup Theos & Tools
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           brew install ldid xz
-          REPO="theos/theos.git"
-          git clone --recursive "https://github.com{REPO}" ~/theos
+          gh repo clone theos/theos ~/theos -- --recursive
           pip3 install pyzule-rw ipapatch
       - name: Download IPA
         run: |
